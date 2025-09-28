@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>HealthConnect — Doctor Appointments</title>
+<style>
+  /* --- Base / Reset --- */
+  :root{
+    --bg:#0f1724; --card:#0b1220; --muted:#98a0b3; --accent1:#7c3aed; --accent2:#06b6d4;
+    --glass: rgba(255,255,255,0.04);
+    --success: #10b981;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+    background: radial-gradient(circle at 10% 10%, rgba(124,58,237,0.12), transparent 10%),
+                linear-gradient(180deg,#071029, #041127 60%);
+    color:#e6eef8; -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .container{max-width:1100px;margin:36px auto;padding:20px}
+
+  /* --- Header --- */
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;border-radius:14px;
+    background: linear-gradient(90deg, rgba(124,58,237,0.18), rgba(6,182,212,0.12));
+    box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+  }
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--accent1),var(--accent2));
+    display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 6px 18px rgba(6,10,20,0.4)}
+  .brand h1{margin:0;font-size:1.15rem}
+  .brand p{margin:0;font-size:0.85rem;color:var(--muted)}
+
+  /* --- Controls --- */
+  .controls{display:flex;gap:10px;align-items:center}
+  .search{padding:8px 12px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,0.03);color:inherit}
+  select.search{appearance:none;padding-right:28px}
+  .btn{background:linear-gradient(90deg,var(--accent1),var(--accent2));padding:9px 14px;border-radius:10px;border:none;color:white;cursor:pointer}
+  .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:10px;color:var(--muted);cursor:pointer}
+
+  /* --- Layout --- */
+  .grid{display:grid;grid-template-columns: 1fr 320px; gap:18px;margin-top:20px}
+  @media (max-width:920px){.grid{grid-template-columns:1fr}}
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+
+  /* --- Doctor cards --- */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 22px rgba(2,6,23,0.6);transition:transform .18s}
+  .card:hover{transform:translateY(-6px)}
+  .avatar{width:64px;height:64px;border-radius:12px;flex:0 0 64px;background-size:cover;background-position:center;box-shadow:0 4px 12px rgba(0,0,0,0.6)}
+  .meta{flex:1}
+  .meta h3{margin:0;font-size:1rem}
+  .meta p{margin:6px 0 0;color:var(--muted);font-size:0.9rem}
+  .spec{display:inline-block;margin-top:8px;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-size:0.8rem;color:var(--muted)}
+  .fee{font-weight:700;color:var(--accent2);font-size:0.95rem}
+
+  /* --- Right column widgets --- */
+  .widget{margin-bottom:12px}
+  .small{font-size:0.85rem;color:var(--muted)}
+  .appt-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .appt-item{padding:8px;border-radius:10px;background:rgba(255,255,255,0.02);display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,255,255,0.02)}
+
+  /* --- Modals --- */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:flex;align-items:center;justify-content:center;z-index:60}
+  .modal{width:100%;max-width:520px;background:linear-gradient(180deg,#071428,#081428);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 20px 60px rgba(2,6,23,0.8)}
+  label{display:block;font-size:0.85rem;color:var(--muted);margin-top:10px}
+  input[type="text"], input[type="datetime-local"], input[type="email"], input[type="password"], textarea, select{
+    width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;margin-top:6px
+  }
+  .row{display:flex;gap:8px}
+  .row > *{flex:1}
+
+  /* --- Chatbot --- */
+  .chatbot{position:fixed;right:18px;bottom:18px;z-index:80}
+  .chat-toggle{width:58px;height:58px;border-radius:14px;background:linear-gradient(135deg,var(--accent2),var(--accent1));display:flex;align-items:center;justify-content:center;color:white;box-shadow:0 10px 30px rgba(7,10,20,0.6);cursor:pointer}
+  .chat-window{width:320px;height:420px;background:linear-gradient(180deg,#061226,#08132a);border-radius:12px;margin-bottom:10px;padding:10px;box-shadow:0 10px 40px rgba(2,6,23,0.7);display:flex;flex-direction:column}
+  .messages{flex:1;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:78%;padding:8px;border-radius:10px}
+  .msg.user{align-self:flex-end;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:white}
+  .msg.bot{align-self:flex-start;background:rgba(255,255,255,0.03);color:var(--muted);border:1px solid rgba(255,255,255,0.02)}
+  .chat-input{display:flex;gap:8px;margin-top:8px}
+  .chip{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:0.85rem;color:var(--muted);cursor:pointer;margin-right:6px;margin-top:8px}
+
+  /* --- Small helpers --- */
+  .muted{color:var(--muted)}
+  .center{display:flex;align-items:center;justify-content:center}
+  small.note{color:var(--muted);display:block;margin-top:8px}
+  footer{margin-top:28px;text-align:center;color:var(--muted);font-size:0.9rem}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">HC</div>
+        <div>
+          <h1>HealthConnect</h1>
+          <p>Find doctors, book slots & get reminders</p>
+        </div>
+      </div>
+      <div class="controls">
+        <input id="search" class="search" placeholder="Search doctor or specialization..." />
+        <select id="filterSpec" class="search">
+          <option value="">All specializations</option>
+        </select>
+        <button id="openLogin" class="btn">Login / Signup</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: doctors -->
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h2 style="margin:0">Doctors</h2>
+            <small class="small">Tap a card to book an appointment</small>
+          </div>
+          <div class="small muted" id="greeting">Not signed in</div>
+        </div>
+
+        <div style="margin-top:14px" class="cards" id="doctorCards"></div>
+      </div>
+
+      <!-- Right: widgets -->
+      <aside>
+        <div class="panel widget">
+          <h3 style="margin:0">Your Appointments</h3>
+          <small class="small">Upcoming & reminders</small>
+          <div class="appt-list" id="apptList"></div>
+          <small class="note">Appointments are stored locally in your browser (demo).</small>
+        </div>
+
+        <div class="panel widget">
+          <h3 style="margin:0">Quick Actions</h3>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="ghost" id="btnAllowNotif">Enable Notifications</button>
+            <button class="ghost" id="btnMyProfile">My Profile</button>
+            <button class="ghost" id="btnClearData">Clear Demo Data</button>
+          </div>
+        </div>
+
+        <div class="panel widget">
+          <h3 style="margin:0">Tip</h3>
+          <p class="small muted" style="margin-top:8px">Use the chatbot for quick help. Example: "book dermatology tomorrow 5pm" or "list cardiologists".</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Made with ❤️ — HealthConnect demo</footer>
+  </div>
+
+  <!-- Booking Modal -->
+  <div id="modal" class="modal-backdrop" style="display:none">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3 id="modalTitle">Book Appointment</h3>
+      <form id="bookingForm">
+        <input type="hidden" id="doctorId" />
+        <label>Doctor</label>
+        <input id="doctorName" type="text" readonly />
+
+        <label>Your name</label>
+        <input id="patientName" type="text" required />
+
+        <label>Email</label>
+        <input id="patientEmail" type="email" required />
+
+        <label>Choose date & time</label>
+        <input id="apptDT" type="datetime-local" required />
+
+        <label>Notes (optional)</label>
+        <textarea id="notes" rows="3" placeholder="Any concerns..."></textarea>
+
+        <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+          <button type="button" id="closeModal" class="ghost">Cancel</button>
+          <button type="submit" class="btn">Confirm & Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Login Modal -->
+  <div id="loginModal" class="modal-backdrop" style="display:none">
+    <div class="modal">
+      <h3 id="loginTitle">Patient Login / Signup</h3>
+      <form id="authForm">
+        <label>Name</label>
+        <input id="authName" type="text" required />
+
+        <label>Email</label>
+        <input id="authEmail" type="email" required />
+
+        <label>Password</label>
+        <input id="authPassword" type="password" required />
+
+        <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+          <button type="button" id="closeAuth" class="ghost">Close</button>
+          <button type="submit" class="btn">Signup / Login</button>
+        </div>
+        <small class="note">Note: This demo stores users locally (not secure). Use for demo only.</small>
+      </form>
+    </div>
+  </div>
+
+  <!-- Chatbot -->
+  <div class="chatbot" id="chatbotRoot">
+    <div id="chatWindow" style="display:none" class="chat-window">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>HealthBot</strong>
+        <small class="muted">AI-lite</small>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div style="display:flex;flex-direction:column">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <div class="chip" data-chip="list cardiologists">list cardiologists</div>
+          <div class="chip" data-chip="book dermatology tomorrow 17:00">book dermatology 17:00</div>
+          <div class="chip" data-chip="how to cancel">how to cancel</div>
+        </div>
+        <div class="chat-input">
+          <input id="chatInput" placeholder="Ask HealthBot..." style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit" />
+          <button id="sendChat" class="btn" style="padding:8px 10px">Send</button>
+        </div>
+      </div>
+    </div>
+    <div id="chatToggle" class="chat-toggle">💬</div>
+  </div>
+
+<script>
+/* ---------------------------
+   Sample doctors & app state
+   --------------------------- */
+const doctors = [
+  {id:'d1',name:'Dr. Riya Sharma',spec:'Cardiologist',avatar:'https://i.pravatar.cc/120?img=32',fee:800},
+  {id:'d2',name:'Dr. Amit Verma',spec:'Dermatologist',avatar:'https://i.pravatar.cc/120?img=12',fee:600},
+  {id:'d3',name:'Dr. Sunita Rao',spec:'Pediatrician',avatar:'https://i.pravatar.cc/120?img=45',fee:500},
+  {id:'d4',name:'Dr. Karan Malhotra',spec:'Orthopedist',avatar:'https://i.pravatar.cc/120?img=8',fee:700},
+  {id:'d5',name:'Dr. Neha Gupta',spec:'Gynaecologist',avatar:'https://i.pravatar.cc/120?img=18',fee:650},
+  {id:'d6',name:'Dr. Vikram Singh',spec:'ENT Specialist',avatar:'https://i.pravatar.cc/120?img=21',fee:550},
+  {id:'d7',name:'Dr. Asha Nair',spec:'Psychiatrist',avatar:'https://i.pravatar.cc/120?img=5',fee:750},
+];
+
+let currentUser = null; // {name,email}
+const LS_USERS = 'hc_users_v1';
+const LS_APPTS = 'hc_appts_v1';
+
+/* ---------------------------
+   Helpers: localStorage
+   --------------------------- */
+function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS)||'{}') }catch(e){return {}} }
+function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
+function loadAppts(){ try{ return JSON.parse(localStorage.getItem(LS_APPTS)||'[]') }catch(e){return []} }
+function saveAppts(a){ localStorage.setItem(LS_APPTS, JSON.stringify(a)) }
+
+/* ---------------------------
+   Render doctors
+   --------------------------- */
+const doctorCards = document.getElementById('doctorCards');
+const filterSpec = document.getElementById('filterSpec');
+const searchInput = document.getElementById('search');
+
+function renderSpecOptions(){
+  const specs = Array.from(new Set(doctors.map(d=>d.spec)));
+  specs.forEach(s=>{
+    const opt = document.createElement('option');
+    opt.value = s; opt.textContent = s;
+    filterSpec.appendChild(opt);
+  });
+}
+function renderDoctors(){
+  const q = searchInput.value.trim().toLowerCase();
+  const spec = filterSpec.value;
+  doctorCards.innerHTML='';
+  doctors.filter(d=>{
+    if(spec && d.spec!==spec) return false;
+    if(!q) return true;
+    return d.name.toLowerCase().includes(q) || d.spec.toLowerCase().includes(q);
+  }).forEach(d=>{
+    const card = document.createElement('div'); card.className='card';
+    card.innerHTML = `
+      <div class="avatar" style="background-image:url(${d.avatar})"></div>
+      <div class="meta">
+        <h3>${d.name}</h3>
+        <p class="muted">${d.spec} • Fee ₹${d.fee}</p>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+          <span class="spec">${d.spec}</span>
+          <div style="flex:1"></div>
+          <button class="btn smallBook" data-id="${d.id}" style="padding:6px 8px">Book</button>
+        </div>
+      </div>
+    `;
+    doctorCards.appendChild(card);
+  });
+}
+
+/* ---------------------------
+   Booking modal logic
+   --------------------------- */
+const modal = document.getElementById('modal');
+const bookingForm = document.getElementById('bookingForm');
+const doctorNameInput = document.getElementById('doctorName');
+const doctorIdInput = document.getElementById('doctorId');
+const patientNameInput = document.getElementById('patientName');
+const patientEmailInput = document.getElementById('patientEmail');
+const apptDTInput = document.getElementById('apptDT');
+const notesInput = document.getElementById('notes');
+const closeModalBtn = document.getElementById('closeModal');
+
+document.addEventListener('click', (e)=>{
+  if(e.target.matches('.smallBook')) openBooking(e.target.dataset.id);
+});
+function openBooking(id){
+  const d = doctors.find(x=>x.id===id);
+  doctorIdInput.value = d.id;
+  doctorNameInput.value = `${d.name} — ${d.spec} (₹${d.fee})`;
+  document.getElementById('modalTitle').textContent = 'Book Appointment with ' + d.name;
+  // If signed in, prefill name/email
+  if(currentUser){
+    patientNameInput.value = currentUser.name;
+    patientEmailInput.value = currentUser.email;
+  } else {
+    patientNameInput.value = '';
+    patientEmailInput.value = '';
+  }
+  apptDTInput.value = '';
+  notesInput.value = '';
+  modal.style.display = 'flex';
+}
+
+closeModalBtn.addEventListener('click', ()=> modal.style.display='none');
+modal.addEventListener('click', (e)=> { if(e.target===modal) modal.style.display='none' });
+
+bookingForm.addEventListener('submit', (ev)=>{
+  ev.preventDefault();
+  const id = doctorIdInput.value;
+  const d = doctors.find(x=>x.id===id);
+  const name = patientNameInput.value.trim();
+  const email = patientEmailInput.value.trim();
+  const dt = apptDTInput.value;
+  if(!name || !email || !dt){ alert('Please fill required fields'); return; }
+  const appts = loadAppts();
+  const appt = {
+    id:'a_'+Date.now(),
+    doctorId: d.id,
+    doctorName: d.name,
+    spec: d.spec,
+    patientName: name,
+    patientEmail: email,
+    notes: notesInput.value.trim(),
+    datetime: dt,
+    createdAt: new Date().toISOString()
+  };
+  appts.push(appt); saveAppts(appts);
+  modal.style.display='none';
+  renderAppts();
+  scheduleReminderFor(appt);
+  inAppToast(`Appointment saved for ${d.name} on ${new Date(dt).toLocaleString()}`);
+});
+
+/* ---------------------------
+   Appointments list & reminders
+   --------------------------- */
+const apptListEl = document.getElementById('apptList');
+
+function renderAppts(){
+  const appts = loadAppts().sort((a,b)=>new Date(a.datetime)-new Date(b.datetime));
+  apptListEl.innerHTML='';
+  if(appts.length===0){ apptListEl.innerHTML='<div class="muted small">No appointments yet</div>'; return; }
+  appts.forEach(a=>{
+    const div = document.createElement('div'); div.className='appt-item';
+    const left = document.createElement('div');
+    left.innerHTML = `<strong>${a.doctorName}</strong><div class="muted small">${a.spec} • ${new Date(a.datetime).toLocaleString()}</div>`;
+    const right = document.createElement('div');
+    right.style.display='flex'; right.style.gap='6px'; right.style.alignItems='center';
+    const btnRem = document.createElement('button'); btnRem.className='ghost'; btnRem.textContent='Details';
+    btnRem.onclick = ()=> alert(`Appointment with ${a.doctorName}\nWhen: ${new Date(a.datetime).toLocaleString()}\nPatient: ${a.patientName}\nEmail: ${a.patientEmail}\nNotes: ${a.notes || '—'}`);
+    const btnCancel = document.createElement('button'); btnCancel.className='ghost'; btnCancel.textContent='Cancel';
+    btnCancel.onclick = ()=> {
+      if(!confirm('Cancel this appointment?')) return;
+      const newAppts = loadAppts().filter(x=>x.id!==a.id); saveAppts(newAppts);
+      renderAppts();
+      inAppToast('Appointment cancelled');
+    };
+    right.appendChild(btnRem); right.appendChild(btnCancel);
+    div.appendChild(left); div.appendChild(right);
+    apptListEl.appendChild(div);
+  });
+}
+
+/* schedule reminders for all upcoming on load */
+function scheduleAllReminders(){
+  const appts = loadAppts();
+  appts.forEach(scheduleReminderFor);
+}
+const scheduledTimers = {}; // id -> timeoutId
+
+function scheduleReminderFor(appt){
+  try{
+    const msUntil = new Date(appt.datetime).getTime() - Date.now();
+    const remindBeforeMs = 30*60*1000; // remind 30 minutes before
+    const notifyAt = msUntil - remindBeforeMs;
+    if(notifyAt <= 0){
+      // If appointment is within next 30 minutes or past, notify immediately (demo)
+      fireReminder(appt);
+      return;
+    }
+    if(scheduledTimers[appt.id]) clearTimeout(scheduledTimers[appt.id]);
+    scheduledTimers[appt.id] = setTimeout(()=> fireReminder(appt), notifyAt);
+    console.log('Scheduled reminder for', appt.id, 'in', notifyAt, 'ms');
+  }catch(e){ console.warn(e) }
+}
+function fireReminder(appt){
+  const title = 'Appointment Reminder';
+  const body = `Your appointment with ${appt.doctorName} (${appt.spec}) is coming up at ${new Date(appt.datetime).toLocaleString()}.`;
+  showBrowserNotification(title, body);
+  inAppToast(body);
+}
+
+/* ---------------------------
+   Browser Notifications helper
+   --------------------------- */
+async function showBrowserNotification(title, body){
+  if(!('Notification' in window)){ inAppToast('Browser notifications not supported'); return; }
+  if(Notification.permission === 'granted'){
+    new Notification(title, { body });
+  } else if(Notification.permission !== 'denied'){
+    const perm = await Notification.requestPermission();
+    if(perm === 'granted') new Notification(title, { body });
+    else inAppToast('Please allow notifications for reminders');
+  } else {
+    inAppToast('Notifications are blocked (adjust browser settings).');
+  }
+}
+
+/* quick in-app toast */
+function inAppToast(msg){
+  // simple ephemeral element
+  const el = document.createElement('div');
+  el.textContent = msg; el.style.position='fixed'; el.style.left='50%'; el.style.transform='translateX(-50%)';
+  el.style.bottom='24px'; el.style.background='linear-gradient(90deg,var(--accent1),var(--accent2))';
+  el.style.padding='10px 14px'; el.style.borderRadius='10px'; el.style.zIndex=9999; el.style.boxShadow='0 10px 30px rgba(0,0,0,0.6)';
+  document.body.appendChild(el);
+  setTimeout(()=> el.style.opacity='0.02', 3500);
+  setTimeout(()=> el.remove(), 4200);
+}
+
+/* ---------------------------
+   Auth: simple localStorage users
+   --------------------------- */
+const openLoginBtn = document.getElementById('openLogin');
+const loginModal = document.getElementById('loginModal');
+const authForm = document.getElementById('authForm');
+const authName = document.getElementById('authName');
+const authEmail = document.getElementById('authEmail');
+const authPassword = document.getElementById('authPassword');
+const closeAuth = document.getElementById('closeAuth');
+const greeting = document.getElementById('greeting');
+const btnMyProfile = document.getElementById('btnMyProfile');
+const btnClear = document.getElementById('btnClearData');
+const btnAllowNotif = document.getElementById('btnAllowNotif');
+
+openLoginBtn.addEventListener('click', ()=> loginModal.style.display='flex');
+closeAuth.addEventListener('click', ()=> loginModal.style.display='none');
+authForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const name = authName.value.trim();
+  const email = authEmail.value.trim().toLowerCase();
+  const pwd = authPassword.value;
+  if(!name || !email || !pwd){ alert('fill all'); return; }
+  const users = loadUsers();
+  // if exists, verify password (demo plain)
+  if(users[email]){
+    if(users[email].password !== pwd){ alert('Wrong password for existing user'); return; }
+    currentUser = {name: users[email].name, email};
+  } else {
+    users[email] = {name, password: pwd, createdAt: new Date().toISOString()};
+    saveUsers(users);
+    currentUser = {name, email};
+  }
+  loginModal.style.display='none';
+  updateAuthUI();
+  inAppToast('Signed in as ' + currentUser.name);
+});
+
+function updateAuthUI(){
+  if(currentUser){
+    greeting.textContent = `Signed in as ${currentUser.name}`;
+    openLoginBtn.textContent = 'Logout';
+    openLoginBtn.onclick = ()=> { if(confirm('Logout?')){ currentUser=null; openLoginBtn.textContent='Login / Signup'; greeting.textContent='Not signed in'; } };
+  } else {
+    greeting.textContent = 'Not signed in';
+    openLoginBtn.textContent = 'Login / Signup';
+    openLoginBtn.onclick = ()=> loginModal.style.display='flex';
+  }
+}
+btnMyProfile.addEventListener('click', ()=>{
+  if(!currentUser){ alert('Please login first'); loginModal.style.display='flex'; return; }
+  alert(`Profile\nName: ${currentUser.name}\nEmail: ${currentUser.email}`);
+});
+btnClear.addEventListener('click', ()=> {
+  if(!confirm('Clear demo data (appointments + users)?')) return;
+  localStorage.removeItem(LS_APPTS); localStorage.removeItem(LS_USERS);
+  currentUser = null; updateAuthUI(); renderAppts(); inAppToast('Demo data cleared');
+});
+btnAllowNotif.addEventListener('click', ()=> {
+  if(!('Notification' in window)){ alert('Notifications not supported in this browser'); return; }
+  Notification.requestPermission().then(p=>{ if(p==='granted') alert('Notifications enabled'); else alert('Notifications blocked/denied'); });
+});
+
+/* ---------------------------
+   Chatbot (basic rule-based)
+   --------------------------- */
+const chatToggle = document.getElementById('chatToggle');
+const chatWindow = document.getElementById('chatWindow');
+const messagesEl = document.getElementById('messages');
+const chatInput = document.getElementById('chatInput');
+const sendChatBtn = document.getElementById('sendChat');
+
+chatToggle.addEventListener('click', ()=> {
+  chatWindow.style.display = chatWindow.style.display === 'none' ? 'flex' : 'none';
+});
+document.querySelectorAll('.chip').forEach(c=> c.addEventListener('click', ()=> { chatInput.value = c.dataset.chip; sendChat() } ));
+sendChatBtn.addEventListener('click', sendChat);
+chatInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendChat(); });
+
+function botReply(text){
+  const m = document.createElement('div'); m.className='msg bot'; m.textContent = text; messagesEl.appendChild(m); messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+function userMsg(text){
+  const m = document.createElement('div'); m.className='msg user'; m.textContent = text; messagesEl.appendChild(m); messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+function sendChat(){
+  const txt = chatInput.value.trim(); if(!txt) return;
+  userMsg(txt); chatInput.value='';
+  // simple parsing
+  const l = txt.toLowerCase();
+  if(l.includes('list') && l.includes('cardio')) {
+    botReply('Cardiologists: ' + doctors.filter(d=>d.spec.toLowerCase().includes('cardio')).map(d=>d.name).join(', '));
+  } else if(l.startsWith('book') || l.startsWith('schedule')) {
+    // attempt quick booking: "book dermatology tomorrow 5pm"
+    const words = l.split(/\s+/);
+    const spec = words[1] || '';
+    const timeMatch = l.match(/(\d{1,2}(:\d{2})?)(am|pm)?/);
+    const day = l.includes('tomorrow') ? 1 : 0;
+    let dt;
+    if(timeMatch){
+      // build datetime
+      const now = new Date();
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate()+day);
+      let [hhmm, , ampm] = [timeMatch[1], timeMatch[2], timeMatch[3]];
+      let parts = hhmm.split(':'); let hh = parseInt(parts[0]); let mm = parts[1]?parseInt(parts[1]):0;
+      if(ampm){
+        if(ampm==='pm' && hh<12) hh+=12;
+        if(ampm==='am' && hh===12) hh=0;
+      }
+      date.setHours(hh); date.setMinutes(mm); date.setSeconds(0);
+      dt = date.toISOString().slice(0,16);
+    }
+    // find first doctor matching spec
+    const found = doctors.find(d=>d.spec.toLowerCase().includes(spec) || d.name.toLowerCase().includes(spec));
+    if(found && dt){
+      // open booking modal prefilled
+      openBooking(found.id);
+      apptDTInput.value = dt;
+      botReply(`I prepared a booking with ${found.name} on ${new Date(dt).toLocaleString()}. Please confirm form to save.`);
+    } else if(found){
+      openBooking(found.id);
+      botReply(`I opened booking for ${found.name}. Please pick date/time in the form.`);
+    } else {
+      botReply('I could not find a doctor for "'+spec+'". Try "list dermatologists" or say a different specialization.');
+    }
+  } else if(l.includes('how to cancel') || l.includes('cancel appointment')) {
+    botReply('Open "Your Appointments" and click Cancel for the appointment you want to remove.');
+  } else if(l.includes('help') || l.includes('what can you do')) {
+    botReply('I can list doctors, open booking for a specialization, and give instructions. Try: "list pediatricians", "book dermatology tomorrow 5pm".');
+  } else {
+    botReply('Sorry, I did not understand. Try "list cardiologists" or "book dermatology tomorrow 17:00".');
+  }
+}
+
+/* ---------------------------
+   Init
+   --------------------------- */
+renderSpecOptions();
+renderDoctors();
+renderAppts();
+scheduleAllReminders();
+updateAuthUI();
+
+/* --- Wire search/filter events --- */
+searchInput.addEventListener('input', renderDoctors);
+filterSpec.addEventListener('change', renderDoctors);
+
+/* --- simple demo: auto sign-in if user exists in localStorage (last used) --- */
+(() => {
+  const users = loadUsers();
+  const lastEmail = Object.keys(users)[0];
+  if(lastEmail){ currentUser = {name: users[lastEmail].name, email: lastEmail}; updateAuthUI(); }
+})();
+
+</script>
+</body>
+</html>
